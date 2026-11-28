@@ -6,16 +6,23 @@
 #
 #   ./install.sh                     -> /opt/js8call-logger, needs sudo
 #   ./install.sh --prefix ~/.local   -> user-local, no sudo
+#   ./install.sh --force             -> install even if another copy is on PATH
+#
+# One install per machine: it refuses to add a second copy that would shadow
+# the first on PATH, because `js8call-logger` then silently means the older
+# build. It never enables the systemd unit - that is `service install`.
 set -eu
 
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 prefix=/opt
 explicit_prefix=0
+force=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --prefix) prefix=${2:?--prefix needs a directory}; explicit_prefix=1; shift 2 ;;
         --prefix=*) prefix=${1#--prefix=}; explicit_prefix=1; shift ;;
-        -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+        --force) force=1; shift ;;
+        -h|--help) sed -n '2,/^set -eu/p' "$0" | sed '$d'; exit 0 ;;
         --service) service_flag=1; shift ;;
         *) echo "unknown argument: $1" >&2; exit 2 ;;
     esac
@@ -52,6 +59,25 @@ import sys
 if sys.version_info < (3, 10):
     sys.exit("python3 >= 3.10 required, found " + sys.version.split()[0])
 PY
+
+# One install, not two. Running this with a different --prefix used to leave a
+# second copy earlier on PATH, so `js8call-logger` silently meant the older
+# build and the systemd unit pointed at whichever was installed last.
+if [ "$force" -eq 0 ]; then
+    existing=$(command -v js8call-logger 2>/dev/null || true)
+    if [ -n "$existing" ]; then
+        real=$(readlink -f "$existing" 2>/dev/null || echo "$existing")
+        case $real in
+            "$dest"/*) ;;                        # this install, refreshing it
+            *)
+                echo "another js8call-logger is already installed:" >&2
+                echo "  $existing -> $real" >&2
+                echo "Remove that one first (rm -rf its directory and its" >&2
+                echo "symlink), or pass --force to install alongside it." >&2
+                exit 2 ;;
+        esac
+    fi
+fi
 
 # Ask where the logs should live, the way morse-logger does. Only when there
 # is a terminal: a piped or unattended run takes the default silently.

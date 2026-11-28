@@ -312,6 +312,12 @@ Install (offline)
     sudo ./install.sh                  # install; asks where logs should live
     ./install.sh --prefix ~/.local     # user-local, no sudo
 
+One install per machine. If `js8call-logger` already resolves to a different
+copy, the installer refuses (`--force` overrides) rather than leaving two
+builds where the one earlier on `PATH` silently wins. It does not enable the
+systemd unit; that is `js8call-logger service install`, and it is what makes
+the logger start at boot.
+
 `install.sh` copies the program, unpacks the bundled JS8Call AppImage with
 `--appimage-extract` (so no libfuse is needed), and writes a first-run config
 pointing at the unpacked decoder. There is exactly one launcher, at
