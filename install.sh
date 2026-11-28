@@ -79,9 +79,19 @@ if [ "$force" -eq 0 ]; then
     fi
 fi
 
-# Ask where the logs should live, the way morse-logger does. Only when there
-# is a terminal: a piped or unattended run takes the default silently.
-data_default=$HOME/js8call-logger
+# Where the logs should live, the way morse-logger does. Under `sudo` HOME is
+# /root, so asking $HOME would put the logs and the first-run config in /root
+# where the person who ran the installer cannot even read them; use the
+# invoking user's home instead and give them the directory. Only prompt when
+# there is a terminal: a piped or unattended run takes the default silently.
+data_base=$HOME
+data_owner=
+if [ "$(id -u)" -eq 0 ] && [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then
+    data_base=$(getent passwd "$SUDO_USER" 2>/dev/null | cut -d: -f6)
+    [ -n "$data_base" ] || data_base=/home/$SUDO_USER
+    data_owner=$SUDO_USER
+fi
+data_default=$data_base/js8call-logger
 data_home=${JS8CALL_LOGGER_HOME:-$data_default}
 if [ -t 0 ]; then
     printf 'JS8 logger data directory [%s]: ' "$data_default"
@@ -89,9 +99,10 @@ if [ -t 0 ]; then
     [ -n "${answer:-}" ] && data_home=$answer
 fi
 case "$data_home" in
-    "~/"*) data_home=$HOME/${data_home#"~/"} ;;
+    "~/"*) data_home=$data_base/${data_home#"~/"} ;;
 esac
 mkdir -p "$data_home"
+[ -n "$data_owner" ] && chown "$data_owner": "$data_home"
 
 echo "installing to $dest"
 $sudo mkdir -p "$dest" "$bindir"
@@ -146,6 +157,8 @@ import json, sys
 path, decoder = sys.argv[1], sys.argv[2]
 json.dump({"js8call_binary": decoder}, open(path, "w"), indent=2)
 PY
+    # Written as root when the installer ran under sudo; it belongs to the user.
+    [ -n "$data_owner" ] && chown "$data_owner": "$home/config.json"
     echo "wrote $home/config.json"
 fi
 
