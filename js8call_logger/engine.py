@@ -628,11 +628,20 @@ class Engine:
                     if cur and abs(int(cur) - int(dial)) > 1000:
                         try:
                             dec.api.set_freq(int(dial), 1500)
-                            self._event(f"dial watch: decoder was at "
-                                        f"{int(cur) / 1e6:g} MHz, restored "
-                                        f"{int(dial) / 1e6:g} MHz")
                         except Exception:
-                            pass
+                            continue
+                        print(f"dial: decoder was at {int(cur) / 1e6:g} MHz, "
+                              f"set to {int(dial) / 1e6:g} MHz", flush=True)
+                        # JS8Call restores its own saved dial when it starts, so
+                        # the first minutes always need this - that is setup,
+                        # not news, and `status` already shows the dial. A move
+                        # later in the session means something else is retuning
+                        # the decoder, which is worth an event.
+                        if time.time() - self.start_time > 120:
+                            self._event(
+                                f"dial watch: the decoder had moved to "
+                                f"{int(cur) / 1e6:g} MHz - put it back on "
+                                f"{int(dial) / 1e6:g} MHz")
 
             # The stick is supervised whatever the decoder watchdog is set to:
             # a dead rtl_fm means silence, not a wedged decoder.

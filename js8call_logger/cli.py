@@ -232,7 +232,7 @@ def cmd_status(args):
         print("decoder      down")
     print(f"decodes      {st.get('decodes', 0)}")
     last = st.get("last_decode_s_ago")
-    print(f"last decode  {('never' if last is None else str(last) + 's ago')}")
+    print(f"last decode  {('never' if last is None else fmt_age(last) + ' ago')}")
     print(f"restarts     {st.get('restarts', 0)}")
     off = st.get("clock_offset")
     samples = st.get("clock_samples", 0)
@@ -247,8 +247,8 @@ def cmd_status(args):
     print(f"api          {cfg.get('api_host')}:{cfg.get('api_port')}")
     if st.get("last_event"):
         ago = st.get("last_event_s_ago")
-        when = f"{ago}s ago" if isinstance(ago, int) else "recently"
-        print(f"event        {st['last_event'][:58]} ({when})")
+        when = f" ({fmt_age(ago)} ago)" if isinstance(ago, int) else ""
+        print(f"event        {st['last_event']}{when}")
     armed = []
     if cfg.get("level_auto"):
         armed.append("level")
@@ -1104,6 +1104,22 @@ def fmt_uptime(seconds) -> str:
     return f"{h}h{m:02d}m" if h else f"{m:02d}m{s % 60:02d}s"
 
 
+def fmt_age(seconds) -> str:
+    """How long ago, in one unit: 22s, 5m, 3h, 2d.
+
+    Uptime wants minutes and seconds; an age does not - "20h47m ago" and
+    "00m22s ago" both read worse than "20h ago" and "22s ago".
+    """
+    s = int(seconds or 0)
+    if s < 90:
+        return f"{s}s"
+    if s < 90 * 60:
+        return f"{round(s / 60)}m"
+    if s < 36 * 3600:
+        return f"{round(s / 3600)}h"
+    return f"{round(s / 86400)}d"
+
+
 def cmd_doctor(args):
     """Report on the whole installation, like morse-logger's doctor.
 
@@ -1325,7 +1341,7 @@ def cmd_doctor(args):
               f"{fmt_uptime(time.time() - st.get('started_at', time.time()))}")
         last = st.get("last_decode_s_ago")
         print("       last decode: "
-              + ("never" if last is None else f"{last}s ago"))
+              + ("never" if last is None else f"{fmt_age(last)} ago"))
         samples = st.get("clock_samples", 0)
         if samples >= 3:
             print(f"       clock offset: {st.get('clock_offset', 0):+.2f}s "

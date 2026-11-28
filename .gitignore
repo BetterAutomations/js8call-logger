@@ -7,3 +7,4 @@ bundle/debs/*/*.deb
 
 # raw captures stay local; slice a fixture into tests/fixtures instead
 tests/websdr_recording*.mp3
+*.swp

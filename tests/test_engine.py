@@ -126,6 +126,23 @@ class StatusErrorTest(unittest.TestCase):
         self.assertEqual(engine.decoder_error(decs), "API did not come up")
 
 
+class FmtAgeTest(unittest.TestCase):
+    """Ages read as one unit: 22s, 5m, 3h, 2d - not 00m22s or 74861s."""
+
+    def test_seconds(self):
+        self.assertEqual(cli.fmt_age(22), "22s")
+        self.assertEqual(cli.fmt_age(0), "0s")
+
+    def test_minutes(self):
+        self.assertEqual(cli.fmt_age(5 * 60 + 20), "5m")
+
+    def test_hours(self):
+        self.assertEqual(cli.fmt_age(74861), "21h")
+
+    def test_days(self):
+        self.assertEqual(cli.fmt_age(3 * 86400 + 3600), "3d")
+
+
 class StatusStampTest(unittest.TestCase):
     """`start` must be able to tell this launch's status from the last one's."""
 
